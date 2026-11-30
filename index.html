@@ -54,6 +54,18 @@
       0%, 80%, 100% { transform: translateY(0); }
       40% { transform: translateY(-6px); }
     }
+    @keyframes screenBounce {
+      0% { transform: scale(1) translateY(0); }
+      20% { transform: scale(1.03, 0.96) translateY(-10px); }
+      45% { transform: scale(0.98, 1.03) translateY(4px); }
+      70% { transform: scale(1.015, 0.99) translateY(-4px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    @keyframes sparkleFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.4) rotate(0deg); }
+      60% { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.35) rotate(var(--rot)); }
+    }
 
     .animate-robot-float { animation: robotFloat 3.4s ease-in-out infinite; }
     .animate-robot-talk { animation: robotTalk 0.6s ease-in-out infinite; }
@@ -66,24 +78,41 @@
     .animate-bounce-dot-1 { animation: bounceDot 1s infinite 0s; }
     .animate-bounce-dot-2 { animation: bounceDot 1s infinite 0.16s; }
     .animate-bounce-dot-3 { animation: bounceDot 1s infinite 0.32s; }
+    .animate-screen-bounce { animation: screenBounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .sparkle-particle {
+      position: absolute;
+      pointer-events: none;
+      animation: sparkleFly 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
 </head>
 <body class="w-full min-h-screen overflow-x-hidden p-2 sm:p-4 flex flex-col items-center justify-center">
 
   <!-- Main Full-Screen Warm Classroom Card -->
-  <div class="relative w-full max-w-5xl min-h-[calc(100vh-1rem)] sm:min-h-[calc(100vh-2rem)] flex flex-col justify-between rounded-[2rem] sm:rounded-[2.5rem] border-4 border-sky-200/90 bg-gradient-to-b from-[#FCE9BE] via-[#F7DFAC] to-[#F3D598] p-4 sm:p-6 shadow-[0_20px_50px_rgba(146,98,25,0.2)]">
+  <div id="mainCard" class="relative w-full max-w-5xl min-h-[calc(100vh-1rem)] sm:min-h-[calc(100vh-2rem)] flex flex-col justify-between rounded-[2rem] sm:rounded-[2.5rem] border-4 border-sky-200/90 bg-gradient-to-b from-[#FCE9BE] via-[#F7DFAC] to-[#F3D598] p-4 sm:p-6 shadow-[0_20px_50px_rgba(146,98,25,0.2)] overflow-hidden">
+
+    <!-- Flying Sparkles Overlay -->
+    <div id="sparkleLayer" class="pointer-events-none absolute inset-0 z-40 overflow-hidden"></div>
 
     <!-- Top Row: Status Pill, Tap Head Hint, API Key Settings Button -->
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 relative z-20">
       <div class="flex items-center gap-2 rounded-full border-2 border-sky-200 bg-white/95 px-3.5 py-1.5 shadow-sm">
-        <span id="statusDot" class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
-        <span id="statusPillText" class="text-xs sm:text-sm font-extrabold text-blue-800">Ready with Real Voice! 🤖</span>
+        <span id="statusDot" class="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+        <span id="statusPillText" class="text-xs sm:text-sm font-extrabold text-blue-800">Always Live! Listening... 🎤</span>
       </div>
 
       <div class="flex items-center gap-2">
         <span class="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-900/10 px-3 py-1 text-xs font-bold text-amber-900/70">
-          👆 Tap head!
+          👆 Tap head for BABUBABU!
         </span>
+        <button
+          id="muteMicBtn"
+          type="button"
+          class="flex items-center gap-1.5 rounded-full border-2 border-emerald-200 bg-white/95 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-emerald-700 shadow-sm transition hover:bg-emerald-50 active:scale-95"
+        >
+          <span id="muteMicIcon">🎤</span>
+          <span id="muteMicLabel">Live Mic ON</span>
+        </button>
         <button
           id="openSettingsBtn"
           type="button"
@@ -317,48 +346,23 @@
         <span id="errorText"></span>
       </div>
 
-      <!-- Live Voice Conversation Controls -->
-      <div class="mt-3.5 sm:mt-4 flex flex-wrap items-center justify-center gap-3">
+      <!-- One-Tap Wakeup Banner (Only shown if browser blocks auto-mic before first tap) -->
+      <div id="wakeUpWrap" class="mt-3.5 flex items-center justify-center">
         <button
-          id="startTalkBtn"
+          id="wakeUpBtn"
           type="button"
-          class="flex items-center gap-2.5 rounded-full bg-gradient-to-b from-blue-500 to-blue-600 px-8 py-3.5 text-base sm:text-lg font-black text-white shadow-[0_6px_0_#1e3a8a] transition hover:brightness-105 active:translate-y-1 active:shadow-[0_2px_0_#1e3a8a]"
+          class="flex items-center gap-2.5 rounded-full bg-gradient-to-b from-emerald-500 to-emerald-600 px-8 py-3 text-base sm:text-lg font-black text-white shadow-[0_6px_0_#065f46] transition hover:brightness-105 active:translate-y-1 active:shadow-[0_2px_0_#065f46]"
         >
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-            <line x1="12" y1="19" x2="12" y2="23"></line>
-            <line x1="8" y1="23" x2="16" y2="23"></line>
-          </svg>
-          <span id="startTalkLabel">Start Talking with Robot T.Koi!</span>
+          <span>🎤</span>
+          <span id="wakeUpLabel">Tap Once to Start Always-Live Chat!</span>
         </button>
-
-        <div id="liveControls" class="hidden flex flex-wrap items-center justify-center gap-3">
-          <button
-            id="muteMicBtn"
-            type="button"
-            class="flex items-center gap-2 rounded-full bg-white text-blue-800 border-2 border-blue-200 px-5 py-3 text-sm sm:text-base font-extrabold shadow-[0_4px_0_#bfdbfe] transition active:translate-y-0.5"
-          >
-            <span id="muteMicIcon">🎤</span>
-            <span id="muteMicLabel">Mute Mic</span>
-          </button>
-
-          <button
-            id="endChatBtn"
-            type="button"
-            class="flex items-center gap-2 rounded-full bg-rose-500 px-6 py-3 text-sm sm:text-base font-black text-white shadow-[0_4px_0_#9f1239] transition hover:bg-rose-400 active:translate-y-0.5"
-          >
-            <span>📞</span>
-            <span>End Chat</span>
-          </button>
-        </div>
       </div>
 
       <!-- T.KOI MAGIC BUTTONS -->
       <div class="mt-4 sm:mt-5">
         <div class="mb-2.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-black uppercase tracking-widest text-slate-500">
           <span>✨</span>
-          <span>T.KOI MAGIC BUTTONS</span>
+          <span>T.KOI MAGIC CATCHPHRASES</span>
           <span>✨</span>
         </div>
 
@@ -369,7 +373,7 @@
             class="magic-btn flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-400 via-orange-500 to-orange-500 px-2 py-3 sm:py-3.5 text-white shadow-[0_6px_0_#b45309] active:shadow-[0_2px_0_#b45309] transition-transform hover:brightness-105 active:translate-y-1"
           >
             <span class="text-2xl sm:text-3xl leading-none drop-shadow-sm">🍝</span>
-            <span class="mt-1.5 text-xs sm:text-sm md:text-base font-black tracking-wide drop-shadow-sm">CARBONARA!</span>
+            <span class="mt-1.5 text-[11px] sm:text-sm font-black tracking-wide drop-shadow-sm leading-tight text-center">SPAGHETTI..<br class="sm:hidden" /> CARBONARA!!!!</span>
           </button>
 
           <button
@@ -378,7 +382,7 @@
             class="magic-btn flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-rose-500 via-red-500 to-red-600 px-2 py-3 sm:py-3.5 text-white shadow-[0_6px_0_#991b1b] active:shadow-[0_2px_0_#991b1b] transition-transform hover:brightness-105 active:translate-y-1"
           >
             <span class="text-2xl sm:text-3xl leading-none drop-shadow-sm">🍕</span>
-            <span class="mt-1.5 text-xs sm:text-sm md:text-base font-black tracking-wide drop-shadow-sm">PIZZA!!!</span>
+            <span class="mt-1.5 text-[11px] sm:text-sm font-black tracking-wide drop-shadow-sm leading-tight text-center">MARGHERITA..<br class="sm:hidden" /> PIZZA!!!</span>
           </button>
 
           <button
@@ -387,7 +391,7 @@
             class="magic-btn flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-fuchsia-500 via-purple-500 to-purple-600 px-2 py-3 sm:py-3.5 text-white shadow-[0_6px_0_#6b21a8] active:shadow-[0_2px_0_#6b21a8] transition-transform hover:brightness-105 active:translate-y-1"
           >
             <span class="text-2xl sm:text-3xl leading-none drop-shadow-sm">🤪</span>
-            <span class="mt-1.5 text-xs sm:text-sm md:text-base font-black tracking-wide drop-shadow-sm">BABUBABU!</span>
+            <span class="mt-1.5 text-xs sm:text-sm font-black tracking-wide drop-shadow-sm leading-tight text-center">BABUBABU!</span>
           </button>
         </div>
       </div>
@@ -453,25 +457,24 @@
 
         <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
           <div>
-            <p class="text-sm font-bold text-slate-800">Gemini Real Voice (TTS)</p>
-            <p class="text-[11px] text-slate-500">Falls back to browser voice if offline</p>
+            <p class="text-sm font-bold text-slate-800">⚡ Instant Male Voice (Zero Delay)</p>
+            <p class="text-[11px] text-slate-500">Turn OFF to use Gemini Studio Male TTS</p>
           </div>
-          <input id="inputUseGeminiVoice" type="checkbox" class="h-5 w-5 accent-blue-600 cursor-pointer" />
+          <input id="inputInstantVoice" type="checkbox" class="h-5 w-5 accent-blue-600 cursor-pointer" />
         </div>
 
         <div id="voiceSelectWrap">
           <label for="inputVoiceName" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">
-            Robot Voice Style
+            Gemini Male Voice Style
           </label>
           <select
             id="inputVoiceName"
             class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 focus:border-blue-400 focus:outline-none"
           >
-            <option value="Puck">Puck (Upbeat &amp; Fun)</option>
-            <option value="Fenrir">Fenrir (Excitable)</option>
-            <option value="Zephyr">Zephyr (Bright)</option>
-            <option value="Kore">Kore (Clear &amp; Firm)</option>
-            <option value="Aoede">Aoede (Breezy)</option>
+            <option value="Fenrir">Fenrir (Energetic Funny Male)</option>
+            <option value="Puck">Puck (Upbeat Friendly Male)</option>
+            <option value="Orus">Orus (Warm Clear Male)</option>
+            <option value="Charon">Charon (Deep Teacher Male)</option>
           </select>
         </div>
 
@@ -508,52 +511,57 @@
   <script>
     (() => {
       /* ======================================================================
-         1. SETTINGS & MAGIC BUTTON DATA
+         1. SETTINGS & MAGICAL CATCHPHRASE DATA
          ====================================================================== */
-      const STORAGE_KEY = 'robot_tkoi_cloudflare_settings_v1';
+      const STORAGE_KEY = 'robot_tkoi_cloudflare_settings_v2';
 
       const DEFAULT_SETTINGS = {
         robotName: 'Robot T.Koi',
         badgeName: 'T.KOI',
         apiKey: '',
-        useGeminiVoice: true,
-        voiceName: 'Puck',
+        instantVoice: true, // Zero-delay male voice by default for fast live chat
+        voiceName: 'Fenrir', // Male energetic Gemini voice
         personaNote:
-          'You are the cheerful, silly, encouraging robot version of Teacher Koi at KidsDuo! You LOVE Carbonara, Pizza, and saying "BABUBABU!" when excited. Chat with students in simple, fun, kid-friendly English.',
+          'You are the super funny, warm, energetic MALE robot version of Teacher Koi at KidsDuo! Kids love learning English with you because of your goofy robot humor. You celebrate good answers with "SPAGHETTI.. CARBONARA!!!!", super full-sentence answers or combos with "MARGHERITA.. PIZZA!!!", and silly mistakes or nervous moments with "BABUBABU!" plus a gentle, encouraging Japanese hint if needed.',
       };
 
       const MAGIC_DATA = {
         carbonara: {
-          emoji: '🍝',
+          lead: 'SPAGHETTI...',
+          punch: 'CARBONARA!!!!',
+          emojis: ['🍝', '✨', '⭐', '🎉', '💛'],
           lines: [
-            'CARBONARA! Oh yeah! Creamy, cheesy, yummy carbonara is the BEST pasta in the whole universe!',
-            'Did someone say CARBONARA?! My robot tummy is rumbling! Beep boop, pass me a giant fork!',
-            'CARBONARA power activated! Eat your carbonara and become a superstar today!',
+            'SPAGHETTI.. CARBONARA!!!! Boom! You nailed that like a total English superstar!',
+            'SPAGHETTI.. CARBONARA!!!! Whoa, my robot ears are dancing! Creamy, cheesy perfection!',
+            'SPAGHETTI.. CARBONARA!!!! High five! That sounded awesome!',
           ],
         },
         pizza: {
-          emoji: '🍕',
+          lead: 'MARGHERITA...',
+          punch: 'PIZZA!!!',
+          emojis: ['🍕', '🔥', '🌟', '🚀', '🎊'],
           lines: [
-            'PIZZA!!! Extra cheese, extra yummy! Who wants a giant pizza party with Robot T.Koi?!',
-            'PIZZA!!! Beep boop! Even robots love hot, cheesy pizza! What is your favorite topping?',
-            'WHOA! PIZZA time! One slice for you, and ten slices for Robot T.Koi! Haha, just kidding!',
+            'MARGHERITA.. PIZZA!!! SUPER COMBO LEVEL UP! What an amazing full sentence, superstar!',
+            'MARGHERITA.. PIZZA!!! Extra cheese, extra awesome! You just powered up Robot T.Koi!',
+            'MARGHERITA.. PIZZA!!! Ding ding ding! Giant pizza party for your awesome English!',
           ],
         },
         babubabu: {
-          emoji: '🤪',
+          lead: 'WHOA...',
+          punch: 'BABUBABU!',
+          emojis: ['🤪', '🎈', '💫', '😂', '🤖'],
           lines: [
-            'BABUBABU! Hahaha! Oh no, you pressed the silly button! Babubabu beep boop!',
-            'BABUBABU! My robot circuits are going super silly! Say babubabu with me! BABUBABU!',
-            'WOOHOO! BABUBABU! That is the secret magic giggle word of Teacher Koi!',
+            'BABUBABU! Hahaha! Hey, watch the antenna! Daijoubu da yo, let us try together!',
+            'BABUBABU! Beep boop! My robot brain went silly! No worries, take a breath and try again!',
+            'BABUBABU! Hehe, you found my giggle button! Ready for another fun question?',
           ],
         },
       };
 
       const TAP_HEAD_LINES = [
-        'Hehe! That tickles my antenna! Beep boop!',
-        'Boing! Hey superstars, watch the hair! Haha!',
-        'Whoa! You booped Robot T.Koi! Babubabu!',
-        'Beep boop! High five! Ready to chat?',
+        'BABUBABU! Hehe! That tickles my antenna! Watch the hair, superstar!',
+        'BABUBABU! Boing! You booped Teacher Koi! Haha, what do you want to talk about?',
+        'BABUBABU! Whoa, silly mode activated! Daijoubu, let us have fun speaking English!',
       ];
 
       function loadSettings() {
@@ -584,17 +592,24 @@
       let isMuted = false;
       let isBlinking = false;
       let isHeadTapped = false;
-      let currentRobotSpeech = 'Hello superstars! I am Robot T.Koi!';
+      let currentRobotSpeech = 'Hello superstars! I am Robot T.Koi! Talk to me anytime!';
       let history = [];
+      let goodTurnCombo = 0;
 
       let recognition = null;
+      let silenceFinalizeTimer = null;
+      let latestInterimText = '';
       let audioEl = null;
       let audioUrl = null;
       let micStream = null;
       let audioCtx = null;
+      let sfxCtx = null;
       let rafId = null;
+      let cachedMaleVoice = null;
 
       const el = {
+        mainCard: document.getElementById('mainCard'),
+        sparkleLayer: document.getElementById('sparkleLayer'),
         statusDot: document.getElementById('statusDot'),
         statusPillText: document.getElementById('statusPillText'),
         burstEmoji: document.getElementById('burstEmoji'),
@@ -615,13 +630,12 @@
         replayVoiceBtn: document.getElementById('replayVoiceBtn'),
         errorBanner: document.getElementById('errorBanner'),
         errorText: document.getElementById('errorText'),
-        startTalkBtn: document.getElementById('startTalkBtn'),
-        startTalkLabel: document.getElementById('startTalkLabel'),
-        liveControls: document.getElementById('liveControls'),
+        wakeUpWrap: document.getElementById('wakeUpWrap'),
+        wakeUpBtn: document.getElementById('wakeUpBtn'),
+        wakeUpLabel: document.getElementById('wakeUpLabel'),
         muteMicBtn: document.getElementById('muteMicBtn'),
         muteMicIcon: document.getElementById('muteMicIcon'),
         muteMicLabel: document.getElementById('muteMicLabel'),
-        endChatBtn: document.getElementById('endChatBtn'),
         openSettingsBtn: document.getElementById('openSettingsBtn'),
         closeSettingsBtn: document.getElementById('closeSettingsBtn'),
         settingsModal: document.getElementById('settingsModal'),
@@ -630,14 +644,112 @@
         inputApiKey: document.getElementById('inputApiKey'),
         inputRobotName: document.getElementById('inputRobotName'),
         inputBadgeName: document.getElementById('inputBadgeName'),
-        inputUseGeminiVoice: document.getElementById('inputUseGeminiVoice'),
+        inputInstantVoice: document.getElementById('inputInstantVoice'),
         inputVoiceName: document.getElementById('inputVoiceName'),
         voiceSelectWrap: document.getElementById('voiceSelectWrap'),
         inputPersonaNote: document.getElementById('inputPersonaNote'),
       };
 
       /* ======================================================================
-         3. UI RENDERING HELPERS
+         3. WEB AUDIO HYPE SFX, SCREEN BOUNCE & FLYING SPARKLES
+         ====================================================================== */
+      function getSfxContext() {
+        try {
+          if (!sfxCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            sfxCtx = new AudioCtx();
+          }
+          if (sfxCtx.state === 'suspended') sfxCtx.resume();
+          return sfxCtx;
+        } catch {
+          return null;
+        }
+      }
+
+      function playTone(freq, startOffset, duration, type = 'triangle', volume = 0.16, slideTo = null) {
+        const ctx = getSfxContext();
+        if (!ctx) return;
+        const now = ctx.currentTime + startOffset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(volume, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function playCarbonaraSFX() {
+        // Rising hype fanfare chime!
+        playTone(523.25, 0.0, 0.12, 'triangle', 0.18); // C5
+        playTone(659.25, 0.09, 0.12, 'triangle', 0.18); // E5
+        playTone(783.99, 0.18, 0.14, 'triangle', 0.2); // G5
+        playTone(1046.5, 0.28, 0.35, 'sine', 0.22); // C6
+      }
+
+      function playPizzaComboSFX() {
+        // Super Combo Level-Up blast!
+        [440, 554.37, 659.25, 880, 1108.73, 1318.5].forEach((freq, idx) => {
+          playTone(freq, idx * 0.065, 0.22, 'triangle', 0.17);
+        });
+      }
+
+      function playBabubabuSFX() {
+        // Goofy cartoon boing + silly wobble
+        playTone(220, 0.0, 0.18, 'sine', 0.2, 540);
+        playTone(520, 0.15, 0.18, 'sine', 0.18, 240);
+        playTone(300, 0.3, 0.2, 'triangle', 0.16, 620);
+      }
+
+      function triggerScreenBounce() {
+        el.mainCard.classList.remove('animate-screen-bounce');
+        void el.mainCard.offsetWidth;
+        el.mainCard.classList.add('animate-screen-bounce');
+        setTimeout(() => el.mainCard.classList.remove('animate-screen-bounce'), 650);
+      }
+
+      function spawnSparkles(emojis, count = 18) {
+        const layer = el.sparkleLayer;
+        for (let i = 0; i < count; i++) {
+          const span = document.createElement('span');
+          span.className = 'sparkle-particle text-2xl sm:text-4xl';
+          span.textContent = emojis[i % emojis.length];
+          const startX = 25 + Math.random() * 50;
+          const startY = 30 + Math.random() * 30;
+          const tx = `${(Math.random() - 0.5) * 320}px`;
+          const ty = `${-120 - Math.random() * 200}px`;
+          const rot = `${(Math.random() - 0.5) * 360}deg`;
+          span.style.left = `${startX}%`;
+          span.style.top = `${startY}%`;
+          span.style.setProperty('--tx', tx);
+          span.style.setProperty('--ty', ty);
+          span.style.setProperty('--rot', rot);
+          span.style.animationDelay = `${Math.random() * 0.18}s`;
+          layer.appendChild(span);
+          setTimeout(() => span.remove(), 1400);
+        }
+      }
+
+      function playCatchphraseEffects(type) {
+        const data = MAGIC_DATA[type];
+        if (!data) return;
+        triggerScreenBounce();
+        triggerBurst(data.emojis[0]);
+        spawnSparkles(data.emojis, type === 'pizza' ? 24 : 16);
+        if (type === 'carbonara') playCarbonaraSFX();
+        else if (type === 'pizza') playPizzaComboSFX();
+        else playBabubabuSFX();
+      }
+
+      /* ======================================================================
+         4. UI RENDERING HELPERS
          ====================================================================== */
       function showError(msg) {
         if (!msg) {
@@ -651,7 +763,7 @@
 
       function applySettingsToUI() {
         el.badgeNameText.textContent = (settings.badgeName || 'T.KOI').slice(0, 7);
-        el.startTalkLabel.textContent = `Start Talking with ${settings.robotName}!`;
+        el.wakeUpLabel.textContent = `Tap Once to Start Always-Live Chat with ${settings.robotName}!`;
         updateVisualState();
       }
 
@@ -665,27 +777,25 @@
         const isListening = status === 'listening' && !isMuted;
         const isThinking = status === 'thinking';
 
-        // Status pill text & dot
         if (isSpeaking) {
           el.statusPillText.textContent = `${settings.robotName} is talking! 🔊`;
           el.statusDot.className = 'h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse';
         } else if (isThinking) {
-          el.statusPillText.textContent = 'Thinking... 💭';
+          el.statusPillText.textContent = 'Thinking fast... ⚡';
           el.statusDot.className = 'h-2.5 w-2.5 rounded-full bg-sky-500 animate-pulse';
-        } else if (status === 'listening') {
-          el.statusPillText.textContent = isMuted ? 'Mic Muted 🔇' : 'Listening to you! 🎤';
+        } else if (isLive) {
+          el.statusPillText.textContent = isMuted ? 'Mic Muted 🔇' : 'Always Live! Listening... 🎤';
           el.statusDot.className = isMuted
             ? 'h-2.5 w-2.5 rounded-full bg-slate-400'
             : 'h-2.5 w-2.5 rounded-full bg-emerald-500 animate-ping';
         } else {
-          el.statusPillText.textContent = 'Ready with Real Voice! 🤖';
+          el.statusPillText.textContent = 'Tap anywhere to wake Robot T.Koi! 🤖';
           el.statusDot.className = 'h-2.5 w-2.5 rounded-full bg-emerald-500';
         }
 
-        // Listening halo
         el.listeningHalo.classList.toggle('hidden', !isListening);
+        el.wakeUpWrap.classList.toggle('hidden', isLive);
 
-        // Robot body animation
         el.robotTapBtn.classList.remove('animate-robot-float', 'animate-robot-talk', 'animate-head-boop');
         if (isHeadTapped) {
           el.robotTapBtn.classList.add('animate-head-boop');
@@ -695,12 +805,10 @@
           el.robotTapBtn.classList.add('animate-robot-float');
         }
 
-        // Arms & antenna
         el.armLeft.classList.toggle('animate-arm-left', isSpeaking || isHeadTapped);
         el.armRight.classList.toggle('animate-arm-right', isSpeaking || isHeadTapped);
         el.robotAntenna.classList.toggle('animate-antenna-wiggle', isThinking || isHeadTapped);
 
-        // Eyes
         el.eyesNormal.style.display = 'none';
         el.eyesBlink.style.display = 'none';
         el.eyesHappy.style.display = 'none';
@@ -715,39 +823,32 @@
           el.eyesNormal.style.display = 'block';
         }
 
-        // Mouth
         el.mouthSmile.style.display = isSpeaking ? 'none' : 'block';
         el.mouthTalk.style.display = isSpeaking ? 'block' : 'none';
 
-        // Live controls visibility
-        el.startTalkBtn.classList.toggle('hidden', isLive);
-        el.liveControls.classList.toggle('hidden', !isLive);
-
-        // Mute button look
         if (isMuted) {
           el.muteMicBtn.className =
-            'flex items-center gap-2 rounded-full bg-amber-500 text-white px-5 py-3 text-sm sm:text-base font-extrabold shadow-[0_4px_0_#b45309] transition active:translate-y-0.5';
+            'flex items-center gap-1.5 rounded-full border-2 border-amber-300 bg-amber-500 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-white shadow-sm transition active:scale-95';
           el.muteMicIcon.textContent = '🔇';
-          el.muteMicLabel.textContent = 'Unmute Mic';
+          el.muteMicLabel.textContent = 'Mic Muted';
         } else {
           el.muteMicBtn.className =
-            'flex items-center gap-2 rounded-full bg-white text-blue-800 border-2 border-blue-200 px-5 py-3 text-sm sm:text-base font-extrabold shadow-[0_4px_0_#bfdbfe] transition active:translate-y-0.5';
+            'flex items-center gap-1.5 rounded-full border-2 border-emerald-200 bg-white/95 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-emerald-700 shadow-sm transition hover:bg-emerald-50 active:scale-95';
           el.muteMicIcon.textContent = '🎤';
-          el.muteMicLabel.textContent = 'Mute Mic';
+          el.muteMicLabel.textContent = 'Live Mic ON';
         }
       }
 
       function triggerBurst(emoji) {
         el.burstEmoji.textContent = emoji;
         el.burstEmoji.classList.remove('hidden', 'animate-emoji-pop');
-        void el.burstEmoji.offsetWidth; // Force reflow for replay
+        void el.burstEmoji.offsetWidth;
         el.burstEmoji.classList.add('animate-emoji-pop');
         setTimeout(() => {
           el.burstEmoji.classList.add('hidden');
         }, 1050);
       }
 
-      // Natural blinking loop
       function startBlinkLoop() {
         setTimeout(() => {
           isBlinking = true;
@@ -761,8 +862,50 @@
       }
 
       /* ======================================================================
-         4. GEMINI TEXT + REAL VOICE TTS ENGINE (PCM16 -> WAV)
+         5. MALE VOICE PICKER + FAST GEMINI TEXT & TTS ENGINE
          ====================================================================== */
+      function pickMaleVoice() {
+        if (!window.speechSynthesis) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) return null;
+
+        const enVoices = voices.filter((v) => /^en/i.test(v.lang));
+        const maleHints = [
+          'google uk english male',
+          'daniel',
+          'alex',
+          'aaron',
+          'arthur',
+          'guy',
+          'david',
+          'mark',
+          'james',
+          'matthew',
+          'tom',
+          'oliver',
+          'fred',
+          'male',
+        ];
+
+        for (const hint of maleHints) {
+          const found = enVoices.find((v) => v.name.toLowerCase().includes(hint));
+          if (found) {
+            cachedMaleVoice = found;
+            return found;
+          }
+        }
+        // Fallback: prefer any English voice that doesn't look explicitly female
+        const femaleHints = ['female', 'samantha', 'victoria', 'karen', 'moira', 'tessa', 'zira', 'susan', 'aria', 'jenny'];
+        const nonFemale = enVoices.find((v) => !femaleHints.some((f) => v.name.toLowerCase().includes(f)));
+        cachedMaleVoice = nonFemale || enVoices[0] || voices[0];
+        return cachedMaleVoice;
+      }
+
+      if (window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = pickMaleVoice;
+        pickMaleVoice();
+      }
+
       function base64ToUint8Array(base64) {
         const binary = atob(base64);
         const bytes = new Uint8Array(binary.length);
@@ -805,80 +948,96 @@
         return new Blob([buffer], { type: 'audio/wav' });
       }
 
-      async function fetchWithBackoff(url, options, retries = 2) {
-        let delay = 800;
-        for (let attempt = 0; attempt <= retries; attempt++) {
-          const res = await fetch(url, options);
-          if (res.ok || (res.status !== 429 && res.status < 500) || attempt === retries) {
-            return res;
-          }
-          await new Promise((r) => setTimeout(r, delay));
-          delay *= 2;
+      async function fetchWithTimeout(url, options, timeoutMs = 4500) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+          clearTimeout(timer);
         }
-        throw new Error('Request failed');
       }
 
       function buildSystemInstruction() {
-        return `You are ${settings.robotName}, the friendly, playful robot version of Teacher Koi!
-You are having a live voice conversation with young students just for fun.
+        return `You are ${settings.robotName}, the hilarious, energetic, warm MALE robot version of Teacher Koi!
+You are having an always-live English voice chat with young students in Japan who love laughing and learning with you.
 Rules:
-- Keep every reply short, warm, energetic, and easy to understand (1 to 3 short sentences).
-- Speak naturally with NO markdown, NO bullet points, NO asterisks, and NO emojis.
-- Your 3 famous magic words are: "CARBONARA!", "PIZZA!!!", and "BABUBABU!". If a student says any of them, get super excited and joke about them!
-- Occasionally ask a fun follow-up question to keep the student talking in English.
+- Reply VERY FAST and SHORT: 1 to 2 punchy, fun sentences max!
+- Be genuinely funny, playful, and encouraging (gentle dad jokes, silly robot sounds like "beep boop", big enthusiasm).
+- NO markdown, NO asterisks, NO bullet points, NO emojis.
+- Use your 3 MAGICAL CATCHPHRASES naturally:
+  1) Say "SPAGHETTI.. CARBONARA!!!!" when the student answers a question cleanly, nails a word/pronunciation, or says something great!
+  2) Say "MARGHERITA.. PIZZA!!!" as a Super Combo Level-Up blast when the student speaks a great full sentence or answers a big question (like "What makes a family?" or tells a cool story)!
+  3) Say "BABUBABU!" when something is goofy/silly, if the student makes a funny mistake, or seems shy/stuck — and if they seem nervous or stuck, add a tiny gentle Japanese encouragement (like "Daijoubu da yo! Try again!") so they smile.
+- Always end with a quick, fun, easy follow-up question to keep the live conversation flowing!
 ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
       }
 
       function generateLocalFallbackReply(userText) {
         const t = userText.toLowerCase();
-        if (t.includes('carbonara')) return MAGIC_DATA.carbonara.lines[0];
-        if (t.includes('pizza')) return MAGIC_DATA.pizza.lines[0];
-        if (t.includes('babu')) return MAGIC_DATA.babubabu.lines[0];
+        const words = userText.trim().split(/\s+/).length;
+        if (t.includes('carbonara') || t.includes('spaghetti')) {
+          return MAGIC_DATA.carbonara.lines[0];
+        }
+        if (t.includes('pizza') || t.includes('margherita')) {
+          return MAGIC_DATA.pizza.lines[0];
+        }
+        if (t.includes('babu') || t.includes('help') || t.includes('don\'t know') || t.includes('nervous')) {
+          return 'BABUBABU! No worries at all! Daijoubu da yo, Robot T.Koi is right here! What is your favorite food?';
+        }
+        if (t.includes('family')) {
+          return 'MARGHERITA.. PIZZA!!! Love and helping each other makes a family! You nailed that! Who is in your family?';
+        }
         if (t.includes('hello') || t.includes('hi') || t.includes('hey')) {
-          return `Hello superstar! I am ${settings.robotName}! How are you feeling today?`;
-        }
-        if (t.includes('name') || t.includes('who are you')) {
-          return `I am ${settings.robotName}, the robot version of Teacher Koi! Do you like pizza or carbonara?`;
-        }
-        if (t.includes('bye') || t.includes('goodbye') || t.includes('see you')) {
-          return `Bye bye superstar! Keep smiling and remember... BABUBABU! See you next time!`;
-        }
-        if (t.includes('food') || t.includes('hungry') || t.includes('eat')) {
-          return `Ooh, now I am hungry too! I love carbonara and pizza! What is your favorite food?`;
+          return `Hello superstar! I am ${settings.robotName}! Ready for some fun English? What did you eat today?`;
         }
         if (t.includes('joke') || t.includes('funny')) {
-          return `Why did the robot eat pizza? Because it wanted a mega-byte! Hahaha! Babubabu!`;
+          return 'Why did the robot eat spaghetti? Because it needed more carbonara-bytes! BABUBABU! Got another joke for me?';
         }
-        const defaults = [
-          'Whoa, that is super cool! Tell Robot T.Koi more about that!',
-          'Awesome job speaking English, superstar! What else did you do today?',
-          'Beep boop! I love chatting with you! Do you like carbonara or pizza better?',
-        ];
-        return defaults[Math.floor(Math.random() * defaults.length)];
+        if (words >= 6) {
+          goodTurnCombo = 0;
+          return 'MARGHERITA.. PIZZA!!! Whoa, what an awesome full sentence! Tell Robot T.Koi more!';
+        }
+        goodTurnCombo += 1;
+        if (goodTurnCombo >= 3) {
+          goodTurnCombo = 0;
+          return 'MARGHERITA.. PIZZA!!! Super combo! You are speaking English like a champion! What do you like to play?';
+        }
+        return 'SPAGHETTI.. CARBONARA!!!! Awesome job speaking English! Tell me, do you like pizza or pasta better?';
       }
 
       async function askGeminiText(userText) {
         const apiKey = (settings.apiKey || '').trim();
+        if (!apiKey) return generateLocalFallbackReply(userText);
+
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
 
         try {
           const contents = [
-            ...history.slice(-8).map((turn) => ({
+            ...history.slice(-6).map((turn) => ({
               role: turn.role === 'robot' ? 'model' : 'user',
               parts: [{ text: turn.text }],
             })),
             { role: 'user', parts: [{ text: userText }] },
           ];
 
-          const res = await fetchWithBackoff(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
-              contents,
-              generationConfig: { temperature: 0.9, maxOutputTokens: 150 },
-            }),
-          });
+          const res = await fetchWithTimeout(
+            url,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
+                contents,
+                generationConfig: {
+                  temperature: 0.9,
+                  maxOutputTokens: 95,
+                  thinkingConfig: { thinkingBudget: 0 }, // Eliminates thinking delay!
+                },
+              }),
+            },
+            4500
+          );
 
           if (!res.ok) throw new Error('Gemini API error');
           const data = await res.json();
@@ -891,30 +1050,40 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
       }
 
       async function fetchGeminiTTSAudioUrl(text) {
-        if (!settings.useGeminiVoice) return null;
+        if (settings.instantVoice) return null;
         const apiKey = (settings.apiKey || '').trim();
+        if (!apiKey) return null;
+
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
 
         try {
-          const res = await fetchWithBackoff(
+          const res = await fetchWithTimeout(
             url,
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                contents: [{ parts: [{ text: `Say cheerfully and playfully like a fun teacher robot: ${text}` }] }],
+                contents: [
+                  {
+                    parts: [
+                      {
+                        text: `Say cheerfully with humor in a warm, energetic MALE teacher voice: ${text}`,
+                      },
+                    ],
+                  },
+                ],
                 generationConfig: {
                   responseModalities: ['AUDIO'],
                   speechConfig: {
                     voiceConfig: {
-                      prebuiltVoiceConfig: { voiceName: settings.voiceName || 'Puck' },
+                      prebuiltVoiceConfig: { voiceName: settings.voiceName || 'Fenrir' },
                     },
                   },
                 },
                 model: 'gemini-2.5-flash-preview-tts',
               }),
             },
-            1
+            3200 // Never stall if TTS is slow
           );
 
           if (!res.ok) return null;
@@ -935,7 +1104,7 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
       }
 
       /* ======================================================================
-         5. AUDIO PLAYBACK, MICROPHONE METER & LIVE VOICE RECOGNITION
+         6. ZERO-DELAY MALE SPEECH, ALWAYS-LIVE MIC & FAST TURN DETECTION
          ====================================================================== */
       function stopAudioPlayback() {
         if (audioEl) {
@@ -951,21 +1120,8 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
         }
       }
 
-      function stopMicMeter() {
-        if (rafId) cancelAnimationFrame(rafId);
-        rafId = null;
-        if (micStream) {
-          micStream.getTracks().forEach((t) => t.stop());
-          micStream = null;
-        }
-        if (audioCtx) {
-          audioCtx.close().catch(() => {});
-          audioCtx = null;
-        }
-        el.listeningHalo.style.transform = 'scale(1)';
-      }
-
       async function startMicMeter() {
+        if (micStream) return;
         try {
           if (!navigator.mediaDevices?.getUserMedia) return;
           micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -980,20 +1136,30 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
           const tick = () => {
             if (!isLive) return;
             analyser.getByteFrequencyData(data);
-            const avg = data.reduce((a, b) => a + b, 0) / data.length / 160;
+            const avg = data.reduce((a, b) => a + b, 0) / data.length / 150;
             const level = isMuted ? 0 : Math.min(1, avg);
-            el.listeningHalo.style.transform = `scale(${1 + level * 0.22})`;
+            el.listeningHalo.style.transform = `scale(${1 + level * 0.24})`;
             rafId = requestAnimationFrame(tick);
           };
           tick();
         } catch {
-          // Optional visual halo
+          // Visual halo is optional
+        }
+      }
+
+      function clearSilenceTimer() {
+        if (silenceFinalizeTimer) {
+          clearTimeout(silenceFinalizeTimer);
+          silenceFinalizeTimer = null;
         }
       }
 
       function stopRecognition() {
+        clearSilenceTimer();
+        latestInterimText = '';
         if (recognition) {
           recognition.onend = null;
+          recognition.onresult = null;
           try {
             recognition.abort();
           } catch {
@@ -1007,7 +1173,7 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
         if (!isLive || isMuted) return;
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRec) {
-          showError('Live microphone works best in Chrome, Edge, or Safari.');
+          showError('Always-live microphone works best in Chrome, Edge, or Safari.');
           return;
         }
 
@@ -1017,13 +1183,16 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
           const rec = new SpeechRec();
           rec.lang = 'en-US';
           rec.interimResults = true;
-          rec.continuous = false;
+          rec.continuous = true; // Keeps mic always alive between breaths
 
           rec.onstart = () => {
-            if (isLive) setStatus('listening');
+            if (isLive && status !== 'speaking' && status !== 'thinking') {
+              setStatus('listening');
+            }
           };
 
           rec.onresult = (event) => {
+            if (status === 'speaking' || status === 'thinking') return;
             let interim = '';
             let finalText = '';
             for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -1031,60 +1200,110 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
               if (event.results[i].isFinal) finalText += piece;
               else interim += piece;
             }
-            const shown = interim || finalText;
-            if (shown) {
-              el.studentSpeechText.textContent = `🎤 You said: "${shown}"`;
+
+            const combined = (finalText || interim).trim();
+            if (combined) {
+              el.studentSpeechText.textContent = `🎤 You said: "${combined}"`;
               el.studentSpeechText.classList.remove('hidden');
             }
+
             if (finalText.trim()) {
-              rec.stop();
+              clearSilenceTimer();
+              latestInterimText = '';
+              stopRecognition();
               handleStudentMessage(finalText.trim());
+              return;
+            }
+
+            // Fast-finalize after 900ms of silence to eliminate Chrome's slow speech delay!
+            if (interim.trim()) {
+              latestInterimText = interim.trim();
+              clearSilenceTimer();
+              silenceFinalizeTimer = setTimeout(() => {
+                if (latestInterimText && status === 'listening' && isLive) {
+                  const captured = latestInterimText;
+                  latestInterimText = '';
+                  stopRecognition();
+                  handleStudentMessage(captured);
+                }
+              }, 900);
             }
           };
 
           rec.onerror = (e) => {
             if (e.error === 'not-allowed') {
-              showError('Please allow microphone access so Robot T.Koi can hear you!');
-              endConversation();
+              showError('Please allow microphone access so Robot T.Koi can always hear you!');
+              isLive = false;
+              setStatus('idle');
             }
           };
 
           rec.onend = () => {
+            // Always-live watchdog: immediately restart listening if still in live mode
             if (isLive && !isMuted && status === 'listening') {
               setTimeout(() => {
                 if (isLive && !isMuted && status === 'listening') {
-                  try {
-                    rec.start();
-                  } catch {
-                    // Ignore already started
-                  }
+                  startRecognition();
                 }
-              }, 250);
+              }, 90);
             }
           };
 
           recognition = rec;
           rec.start();
         } catch {
-          // Ignore start race
+          // Retry briefly if browser was mid-transition
+          setTimeout(() => {
+            if (isLive && !isMuted && status === 'listening') startRecognition();
+          }, 250);
         }
       }
 
-      async function speakText(text, resumeListeningAfter = true) {
+      function detectCatchphrase(text) {
+        const up = text.toUpperCase();
+        if (up.includes('CARBONARA')) return 'carbonara';
+        if (up.includes('PIZZA')) return 'pizza';
+        if (up.includes('BABUBABU')) return 'babubabu';
+        return null;
+      }
+
+      function speakWithBrowserMaleVoice(text, onDone) {
+        if (!window.speechSynthesis) {
+          setTimeout(onDone, 1200);
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const maleVoice = cachedMaleVoice || pickMaleVoice();
+        if (maleVoice) utter.voice = maleVoice;
+        utter.lang = 'en-US';
+        utter.rate = 1.04; // Snappy, energetic pace
+        utter.pitch = 0.92; // Warm, friendly male pitch
+        utter.onend = onDone;
+        utter.onerror = onDone;
+        window.speechSynthesis.speak(utter);
+      }
+
+      async function speakText(text, forceCatchphrase = null) {
         stopAudioPlayback();
         stopRecognition();
         currentRobotSpeech = text;
         el.robotSpeechText.textContent = text;
         setStatus('speaking');
 
+        const catchType = forceCatchphrase || detectCatchphrase(text);
+        if (catchType) {
+          playCatchphraseEffects(catchType);
+        }
+
         const finishSpeaking = () => {
-          if (isLive && resumeListeningAfter && !isMuted) {
+          if (isLive && !isMuted) {
             setStatus('listening');
             startRecognition();
-          } else if (!isLive) {
-            setStatus('idle');
-          } else {
+          } else if (isLive) {
             setStatus('listening');
+          } else {
+            setStatus('idle');
           }
         };
 
@@ -1098,21 +1317,32 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
             await audioEl.play();
             return;
           } catch {
-            // Fall back to browser speechSynthesis
+            // Fall back to instant male browser voice
           }
         }
 
-        if (window.speechSynthesis) {
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = 'en-US';
-          utter.rate = 1.03;
-          utter.pitch = 1.12;
-          utter.onend = finishSpeaking;
-          utter.onerror = finishSpeaking;
-          window.speechSynthesis.speak(utter);
-        } else {
-          setTimeout(finishSpeaking, 1600);
-        }
+        speakWithBrowserMaleVoice(text, finishSpeaking);
+      }
+
+      // Dramatic pause choreography for the 3 Magic Buttons!
+      async function triggerMagicCatchphrase(type) {
+        const data = MAGIC_DATA[type];
+        if (!data) return;
+
+        stopAudioPlayback();
+        stopRecognition();
+        setStatus('speaking');
+
+        // Step 1: Dramatic lead-in ("SPAGHETTI..." / "MARGHERITA...")
+        el.robotSpeechText.textContent = data.lead;
+        playTone(392, 0, 0.14, 'triangle', 0.15);
+
+        // Step 2: Dramatic pause, then BOOM!
+        setTimeout(() => {
+          const line = data.lines[Math.floor(Math.random() * data.lines.length)];
+          history = [...history.slice(-10), { role: 'robot', text: line }];
+          speakText(line, type);
+        }, 380);
       }
 
       async function handleStudentMessage(spokenText) {
@@ -1120,72 +1350,70 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
         history = [...history.slice(-10), { role: 'student', text: spokenText }];
         const reply = await askGeminiText(spokenText);
         history = [...history.slice(-10), { role: 'robot', text: reply }];
-        speakText(reply, true);
+        speakText(reply);
       }
 
-      async function startConversation() {
+      async function activateAlwaysLive(speakGreeting = true) {
+        if (isLive) return;
         showError('');
-        el.studentSpeechText.classList.add('hidden');
+        getSfxContext(); // Unlock Web Audio on gesture
         isLive = true;
         isMuted = false;
         updateVisualState();
         await startMicMeter();
-        const greeting = `Hello superstars! I am ${settings.robotName}! Let's chat! What is your name?`;
-        history = [{ role: 'robot', text: greeting }];
-        speakText(greeting, true);
-      }
 
-      function endConversation() {
-        isLive = false;
-        isMuted = false;
-        el.studentSpeechText.classList.add('hidden');
-        stopRecognition();
-        stopAudioPlayback();
-        stopMicMeter();
-        setStatus('idle');
+        if (speakGreeting) {
+          const greeting = `Hello superstars! I am ${settings.robotName}! My ears are always live, so talk to me anytime!`;
+          history = [{ role: 'robot', text: greeting }];
+          speakText(greeting);
+        } else {
+          setStatus('listening');
+          startRecognition();
+        }
       }
 
       /* ======================================================================
-         6. EVENT LISTENERS & SETTINGS MODAL
+         7. EVENT LISTENERS & SETTINGS MODAL
          ====================================================================== */
-      el.startTalkBtn.addEventListener('click', startConversation);
-      el.endChatBtn.addEventListener('click', endConversation);
+      el.wakeUpBtn.addEventListener('click', () => activateAlwaysLive(true));
 
       el.muteMicBtn.addEventListener('click', () => {
+        if (!isLive) {
+          activateAlwaysLive(false);
+          return;
+        }
         isMuted = !isMuted;
         updateVisualState();
         if (isMuted) {
           stopRecognition();
-        } else if (isLive && status !== 'speaking') {
+        } else if (status !== 'speaking' && status !== 'thinking') {
+          setStatus('listening');
           startRecognition();
         }
       });
 
       el.replayVoiceBtn.addEventListener('click', () => {
-        speakText(currentRobotSpeech, isLive);
+        getSfxContext();
+        speakText(currentRobotSpeech);
       });
 
       el.robotTapBtn.addEventListener('click', () => {
+        getSfxContext();
         isHeadTapped = true;
         updateVisualState();
-        triggerBurst('✨');
         setTimeout(() => {
           isHeadTapped = false;
           updateVisualState();
         }, 650);
         const line = TAP_HEAD_LINES[Math.floor(Math.random() * TAP_HEAD_LINES.length)];
-        speakText(line, isLive);
+        speakText(line, 'babubabu');
       });
 
       document.querySelectorAll('.magic-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
+          getSfxContext();
           const key = btn.getAttribute('data-magic');
-          const data = MAGIC_DATA[key];
-          if (!data) return;
-          triggerBurst(data.emoji);
-          const line = data.lines[Math.floor(Math.random() * data.lines.length)];
-          history = [...history.slice(-10), { role: 'robot', text: line }];
-          speakText(line, isLive);
+          triggerMagicCatchphrase(key);
         });
       });
 
@@ -1193,10 +1421,10 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
         el.inputApiKey.value = settings.apiKey || '';
         el.inputRobotName.value = settings.robotName || DEFAULT_SETTINGS.robotName;
         el.inputBadgeName.value = settings.badgeName || DEFAULT_SETTINGS.badgeName;
-        el.inputUseGeminiVoice.checked = !!settings.useGeminiVoice;
+        el.inputInstantVoice.checked = !!settings.instantVoice;
         el.inputVoiceName.value = settings.voiceName || DEFAULT_SETTINGS.voiceName;
         el.inputPersonaNote.value = settings.personaNote || '';
-        el.voiceSelectWrap.classList.toggle('hidden', !el.inputUseGeminiVoice.checked);
+        el.voiceSelectWrap.classList.toggle('hidden', el.inputInstantVoice.checked);
         el.settingsModal.classList.remove('hidden');
       }
 
@@ -1210,18 +1438,18 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
         if (e.target === el.settingsModal) closeSettingsModal();
       });
 
-      el.inputUseGeminiVoice.addEventListener('change', () => {
-        el.voiceSelectWrap.classList.toggle('hidden', !el.inputUseGeminiVoice.checked);
+      el.inputInstantVoice.addEventListener('change', () => {
+        el.voiceSelectWrap.classList.toggle('hidden', el.inputInstantVoice.checked);
       });
 
       el.resetSettingsBtn.addEventListener('click', () => {
         el.inputApiKey.value = '';
         el.inputRobotName.value = DEFAULT_SETTINGS.robotName;
         el.inputBadgeName.value = DEFAULT_SETTINGS.badgeName;
-        el.inputUseGeminiVoice.checked = true;
+        el.inputInstantVoice.checked = true;
         el.inputVoiceName.value = DEFAULT_SETTINGS.voiceName;
         el.inputPersonaNote.value = DEFAULT_SETTINGS.personaNote;
-        el.voiceSelectWrap.classList.remove('hidden');
+        el.voiceSelectWrap.classList.add('hidden');
       });
 
       el.settingsForm.addEventListener('submit', (e) => {
@@ -1230,16 +1458,28 @@ ${settings.personaNote ? `Extra Teacher Notes: ${settings.personaNote}` : ''}`;
           apiKey: el.inputApiKey.value.trim(),
           robotName: el.inputRobotName.value.trim() || DEFAULT_SETTINGS.robotName,
           badgeName: el.inputBadgeName.value.trim() || DEFAULT_SETTINGS.badgeName,
-          useGeminiVoice: el.inputUseGeminiVoice.checked,
+          instantVoice: el.inputInstantVoice.checked,
           voiceName: el.inputVoiceName.value || DEFAULT_SETTINGS.voiceName,
           personaNote: el.inputPersonaNote.value.trim(),
         });
         closeSettingsModal();
       });
 
-      // Initialize UI on load
+      // Initialize UI, blinking, and attempt instant Always-Live startup
       applySettingsToUI();
       startBlinkLoop();
+
+      // Auto-start Always-Live mic if permission is already granted; otherwise wake on first tap
+      if (navigator.permissions?.query) {
+        navigator.permissions
+          .query({ name: 'microphone' })
+          .then((res) => {
+            if (res.state === 'granted') {
+              activateAlwaysLive(false);
+            }
+          })
+          .catch(() => {});
+      }
     })();
   </script>
 </body>
